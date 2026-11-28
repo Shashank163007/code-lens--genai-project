@@ -1,69 +1,184 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState, useCallback, useEffect } from "react";
+import type { CodeExplanation, ModelInfo, WebhookResult } from "@/lib/types";
+import Header from "@/components/Header";
+import CodeInput from "@/components/CodeInput";
+import ResultTabs from "@/components/ResultTabs";
+
+const LANGUAGES = [
+  "Auto-detect",
+  "Python",
+  "JavaScript",
+  "TypeScript",
+  "C++",
+  "Java",
+  "SQL",
+  "Go",
+];
+const LEVELS = ["Beginner", "Intermediate", "Deep Dive"] as const;
+
+export default function HomePage() {
+  // ─── Settings state ─────────────────────────────────────────────────
+  const [apiKey, setApiKey] = useState("");
+  const [useDemoKey, setUseDemoKey] = useState(true);
+  const [models, setModels] = useState<ModelInfo[]>([]);
+  const [selectedModel, setSelectedModel] = useState("");
+  const [modelsLoading, setModelsLoading] = useState(false);
+  const [modelsError, setModelsError] = useState("");
+
+  // Load saved API key from localStorage on mount
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const savedKey = localStorage.getItem("codelens_gemini_api_key");
+        if (savedKey) {
+          setApiKey(savedKey);
+          setUseDemoKey(false);
+        }
+      } catch {}
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const handleApiKeyChange = (key: string) => {
+    setApiKey(key);
+    try {
+      if (key) {
+        localStorage.setItem("codelens_gemini_api_key", key);
+      } else {
+        localStorage.removeItem("codelens_gemini_api_key");
+      }
+    } catch {}
+  };
+
+  // ─── Input state ────────────────────────────────────────────────────
+  const [code, setCode] = useState("");
+  const [language, setLanguage] = useState("Auto-detect");
+  const [level, setLevel] = useState<(typeof LEVELS)[number]>("Intermediate");
+  const [webhookUrl, setWebhookUrl] = useState("");
+  const [showWebhook, setShowWebhook] = useState(false);
+
+  // ─── Output state ───────────────────────────────────────────────────
+  const [result, setResult] = useState<CodeExplanation | null>(null);
+  const [webhookResult, setWebhookResult] = useState<WebhookResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  // ─── Load models ────────────────────────────────────────────────────
+  const loadModels = useCallback(async () => {
+    setModelsLoading(true);
+    setModelsError("");
+    try {
+      const res = await fetch("/api/models", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          apiKey: useDemoKey ? undefined : apiKey || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load models");
+      setModels(data.models ?? []);
+      if (data.models?.length > 0 && !selectedModel) {
+        // Default to gemini-2.0-flash if available
+        const flash = data.models.find(
+          (m: ModelInfo) => m.id === "gemini-2.0-flash"
+        );
+        setSelectedModel(flash ? flash.id : data.models[0].id);
+      }
+    } catch (err) {
+      setModelsError(err instanceof Error ? err.message : "Failed to load models");
+    } finally {
+      setModelsLoading(false);
+    }
+  }, [apiKey, useDemoKey, selectedModel]);
+
+  // ─── Explain code ───────────────────────────────────────────────────
+  const handleExplain = useCallback(async () => {
+    if (!code.trim()) {
+      setError("Please paste some code to analyze.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    setResult(null);
+    setWebhookResult(null);
+
+    try {
+      const res = await fetch("/api/v1/explain", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": "dev-key-123",
+          ...(useDemoKey ? {} : { "x-gemini-api-key": apiKey }),
+        },
+        body: JSON.stringify({
+          code,
+          language,
+          level,
+          model: selectedModel || undefined,
+          webhookUrl: webhookUrl || undefined,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Explanation failed");
+
+      // Separate webhook result from explanation
+      const { webhook, ...explanation } = data;
+      setResult(explanation as CodeExplanation);
+      if (webhook) setWebhookResult(webhook as WebhookResult);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  }, [code, language, level, selectedModel, apiKey, useDemoKey, webhookUrl]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="flex flex-col h-screen">
+      <Header
+        apiKey={apiKey}
+        setApiKey={handleApiKeyChange}
+        useDemoKey={useDemoKey}
+        setUseDemoKey={setUseDemoKey}
+        models={models}
+        selectedModel={selectedModel}
+        setSelectedModel={setSelectedModel}
+        onLoadModels={loadModels}
+        modelsLoading={modelsLoading}
+        modelsError={modelsError}
+      />
+
+      <div className="flex flex-1 overflow-hidden">
+        {/* ── Left Pane ─────────────────────────────────────────── */}
+        <div className="w-full lg:w-[420px] xl:w-[480px] border-r border-border flex flex-col shrink-0">
+          <CodeInput
+            code={code}
+            setCode={setCode}
+            language={language}
+            setLanguage={setLanguage}
+            languages={LANGUAGES}
+            level={level}
+            setLevel={(l) => setLevel(l as (typeof LEVELS)[number])}
+            levels={[...LEVELS]}
+            webhookUrl={webhookUrl}
+            setWebhookUrl={setWebhookUrl}
+            showWebhook={showWebhook}
+            setShowWebhook={setShowWebhook}
+            onExplain={handleExplain}
+            loading={loading}
+            error={error}
+            webhookResult={webhookResult}
+          />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        {/* ── Right Pane ────────────────────────────────────────── */}
+        <div className="flex-1 overflow-auto">
+          <ResultTabs result={result} loading={loading} />
         </div>
-      </main>
+      </div>
     </div>
   );
 }
