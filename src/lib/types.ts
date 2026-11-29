@@ -1,3 +1,19 @@
+// ─── Provider & Model Types ──────────────────────────────────────────
+export type ProviderName =
+  | "Gemini"
+  | "Groq"
+  | "xAI"
+  | "OpenRouter"
+  | "OpenAI"
+  | "NVIDIA"
+  | "Custom";
+
+export interface ProviderConfig {
+  provider: ProviderName;
+  baseUrl?: string;
+  apiKey: string;
+}
+
 // ─── Explanation Request ───────────────────────────────────────────────
 export interface ExplainRequest {
   code: string;
@@ -5,6 +21,7 @@ export interface ExplainRequest {
   level: "Beginner" | "Intermediate" | "Deep Dive";
   model?: string;
   apiKey?: string;
+  baseUrl?: string;
   webhookUrl?: string;
 }
 
@@ -38,7 +55,13 @@ export interface CodeExplanation {
 export interface ModelInfo {
   id: string;
   displayName: string;
-  description: string;
+  description?: string;
+}
+
+export interface ModelsResponse {
+  provider: ProviderName;
+  models: ModelInfo[];
+  error?: string;
 }
 
 // ─── Webhook Payload ──────────────────────────────────────────────────

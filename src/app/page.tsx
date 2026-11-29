@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import type { CodeExplanation, ModelInfo, WebhookResult } from "@/lib/types";
+import { detectProvider } from "@/lib/ai-provider";
 import Header from "@/components/Header";
 import CodeInput from "@/components/CodeInput";
 import ResultTabs from "@/components/ResultTabs";
@@ -19,23 +20,33 @@ const LANGUAGES = [
 const LEVELS = ["Beginner", "Intermediate", "Deep Dive"] as const;
 
 export default function HomePage() {
-  // ─── Settings state ─────────────────────────────────────────────────
+  // ─── Settings State ─────────────────────────────────────────────────
   const [apiKey, setApiKey] = useState("");
+  const [baseUrl, setBaseUrl] = useState("");
   const [useDemoKey, setUseDemoKey] = useState(true);
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [selectedModel, setSelectedModel] = useState("");
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsError, setModelsError] = useState("");
 
-  // Load saved API key from localStorage on mount
+  // Dynamically detect provider based on key prefix & custom baseUrl
+  const detectedProvider = useMemo(() => {
+    if (useDemoKey) return "Gemini";
+    return detectProvider(apiKey, baseUrl).provider;
+  }, [apiKey, baseUrl, useDemoKey]);
+
+  // Load saved settings from localStorage on mount
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
-        const savedKey = localStorage.getItem("codelens_gemini_api_key");
-        if (savedKey) {
-          setApiKey(savedKey);
-          setUseDemoKey(false);
-        }
+        const savedKey = localStorage.getItem("codelens_api_key");
+        const savedBaseUrl = localStorage.getItem("codelens_base_url");
+        const savedDemo = localStorage.getItem("codelens_use_demo");
+
+        if (savedKey) setApiKey(savedKey);
+        if (savedBaseUrl) setBaseUrl(savedBaseUrl);
+        if (savedDemo !== null) setUseDemoKey(savedDemo === "true");
+        else if (savedKey) setUseDemoKey(false);
       } catch {}
     }, 0);
     return () => clearTimeout(timer);
@@ -45,27 +56,45 @@ export default function HomePage() {
     setApiKey(key);
     try {
       if (key) {
-        localStorage.setItem("codelens_gemini_api_key", key);
+        localStorage.setItem("codelens_api_key", key);
       } else {
-        localStorage.removeItem("codelens_gemini_api_key");
+        localStorage.removeItem("codelens_api_key");
       }
     } catch {}
   };
 
-  // ─── Input state ────────────────────────────────────────────────────
+  const handleBaseUrlChange = (url: string) => {
+    setBaseUrl(url);
+    try {
+      if (url) {
+        localStorage.setItem("codelens_base_url", url);
+      } else {
+        localStorage.removeItem("codelens_base_url");
+      }
+    } catch {}
+  };
+
+  const handleUseDemoKeyChange = (use: boolean) => {
+    setUseDemoKey(use);
+    try {
+      localStorage.setItem("codelens_use_demo", String(use));
+    } catch {}
+  };
+
+  // ─── Input State ────────────────────────────────────────────────────
   const [code, setCode] = useState("");
   const [language, setLanguage] = useState("Auto-detect");
   const [level, setLevel] = useState<(typeof LEVELS)[number]>("Intermediate");
   const [webhookUrl, setWebhookUrl] = useState("");
   const [showWebhook, setShowWebhook] = useState(false);
 
-  // ─── Output state ───────────────────────────────────────────────────
+  // ─── Output State ───────────────────────────────────────────────────
   const [result, setResult] = useState<CodeExplanation | null>(null);
   const [webhookResult, setWebhookResult] = useState<WebhookResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // ─── Load models ────────────────────────────────────────────────────
+  // ─── Load Models ────────────────────────────────────────────────────
   const loadModels = useCallback(async () => {
     setModelsLoading(true);
     setModelsError("");
@@ -75,26 +104,32 @@ export default function HomePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           apiKey: useDemoKey ? undefined : apiKey || undefined,
+          baseUrl: useDemoKey ? undefined : baseUrl || undefined,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load models");
-      setModels(data.models ?? []);
-      if (data.models?.length > 0 && !selectedModel) {
-        // Default to gemini-2.0-flash if available
-        const flash = data.models.find(
-          (m: ModelInfo) => m.id === "gemini-2.0-flash"
-        );
-        setSelectedModel(flash ? flash.id : data.models[0].id);
+
+      const fetchedModels: ModelInfo[] = data.models ?? [];
+      setModels(fetchedModels);
+
+      if (fetchedModels.length > 0) {
+        // Keep current model if still valid, otherwise pick first
+        const exists = fetchedModels.some((m) => m.id === selectedModel);
+        if (!exists) {
+          setSelectedModel(fetchedModels[0].id);
+        }
       }
     } catch (err) {
-      setModelsError(err instanceof Error ? err.message : "Failed to load models");
+      setModelsError(
+        err instanceof Error ? err.message : "Failed to load models"
+      );
     } finally {
       setModelsLoading(false);
     }
-  }, [apiKey, useDemoKey, selectedModel]);
+  }, [apiKey, baseUrl, useDemoKey, selectedModel]);
 
-  // ─── Explain code ───────────────────────────────────────────────────
+  // ─── Explain Code ───────────────────────────────────────────────────
   const handleExplain = useCallback(async () => {
     if (!code.trim()) {
       setError("Please paste some code to analyze.");
@@ -111,13 +146,16 @@ export default function HomePage() {
         headers: {
           "Content-Type": "application/json",
           "x-api-key": "dev-key-123",
-          ...(useDemoKey ? {} : { "x-gemini-api-key": apiKey }),
+          ...(useDemoKey ? {} : { "x-provider-api-key": apiKey }),
+          ...(useDemoKey || !baseUrl ? {} : { "x-provider-base-url": baseUrl }),
         },
         body: JSON.stringify({
           code,
           language,
           level,
           model: selectedModel || undefined,
+          apiKey: useDemoKey ? undefined : apiKey || undefined,
+          baseUrl: useDemoKey ? undefined : baseUrl || undefined,
           webhookUrl: webhookUrl || undefined,
         }),
       });
@@ -134,15 +172,18 @@ export default function HomePage() {
     } finally {
       setLoading(false);
     }
-  }, [code, language, level, selectedModel, apiKey, useDemoKey, webhookUrl]);
+  }, [code, language, level, selectedModel, apiKey, baseUrl, useDemoKey, webhookUrl]);
 
   return (
-    <div className="flex flex-col h-screen">
+    <div className="flex flex-col h-screen bg-zinc-950 text-zinc-100">
       <Header
         apiKey={apiKey}
         setApiKey={handleApiKeyChange}
         useDemoKey={useDemoKey}
-        setUseDemoKey={setUseDemoKey}
+        setUseDemoKey={handleUseDemoKeyChange}
+        baseUrl={baseUrl}
+        setBaseUrl={handleBaseUrlChange}
+        detectedProvider={detectedProvider}
         models={models}
         selectedModel={selectedModel}
         setSelectedModel={setSelectedModel}
@@ -153,7 +194,7 @@ export default function HomePage() {
 
       <div className="flex flex-1 overflow-hidden">
         {/* ── Left Pane ─────────────────────────────────────────── */}
-        <div className="w-full lg:w-[420px] xl:w-[480px] border-r border-border flex flex-col shrink-0">
+        <div className="w-full lg:w-[450px] xl:w-[500px] border-r border-zinc-800 flex flex-col shrink-0">
           <CodeInput
             code={code}
             setCode={setCode}
@@ -175,7 +216,7 @@ export default function HomePage() {
         </div>
 
         {/* ── Right Pane ────────────────────────────────────────── */}
-        <div className="flex-1 overflow-auto">
+        <div className="flex-1 overflow-auto bg-zinc-950">
           <ResultTabs result={result} loading={loading} />
         </div>
       </div>

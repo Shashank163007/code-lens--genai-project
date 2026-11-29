@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateApiKey } from "@/lib/auth";
-import { explainCode, InputValidationError } from "@/lib/gemini";
+import { explainCodeUnified, InputValidationError } from "@/lib/ai-provider";
 import { dispatchWebhook } from "@/lib/webhook";
 import type { ExplainRequest, WebhookResult } from "@/lib/types";
 
@@ -14,8 +14,11 @@ export async function POST(request: NextRequest) {
       webhookUrl?: string;
     };
 
-    // Allow BYOK via header
-    const headerApiKey = request.headers.get("x-gemini-api-key");
+    // Allow BYOK via header (supports x-gemini-api-key or x-provider-api-key)
+    const headerApiKey =
+      request.headers.get("x-provider-api-key") ||
+      request.headers.get("x-gemini-api-key");
+    const headerBaseUrl = request.headers.get("x-provider-base-url");
 
     const explainRequest: ExplainRequest = {
       code: body.code ?? "",
@@ -23,9 +26,10 @@ export async function POST(request: NextRequest) {
       level: body.level ?? "Intermediate",
       model: body.model,
       apiKey: headerApiKey ?? body.apiKey,
+      baseUrl: headerBaseUrl ?? body.baseUrl,
     };
 
-    const explanation = await explainCode(explainRequest);
+    const explanation = await explainCodeUnified(explainRequest);
 
     // Webhook dispatch (non-blocking, never crashes main request)
     let webhook: WebhookResult | undefined;

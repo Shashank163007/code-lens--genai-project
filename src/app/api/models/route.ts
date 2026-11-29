@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { listModels, InputValidationError } from "@/lib/gemini";
+import { listModelsUnified, InputValidationError } from "@/lib/ai-provider";
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
-    const apiKey = (body as { apiKey?: string }).apiKey;
+    const { apiKey, baseUrl } = body as { apiKey?: string; baseUrl?: string };
 
-    const models = await listModels(apiKey);
-    return NextResponse.json({ models });
+    const { provider, models } = await listModelsUnified(apiKey, baseUrl);
+    return NextResponse.json({ provider, models });
   } catch (err) {
     if (err instanceof InputValidationError) {
       return NextResponse.json({ error: err.message }, { status: 400 });

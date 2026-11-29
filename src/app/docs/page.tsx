@@ -6,7 +6,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={() => navigator.clipboard.writeText(text)}
-      className="absolute top-2 right-2 px-2 py-0.5 text-[10px] uppercase tracking-wider rounded border border-border bg-muted text-muted-foreground hover:text-foreground transition-colors"
+      className="absolute top-2 right-2 px-2 py-0.5 text-[10px] uppercase tracking-wider rounded border border-zinc-700 bg-zinc-800 text-zinc-300 hover:text-white transition-colors font-mono"
     >
       Copy
     </button>
@@ -17,7 +17,7 @@ function CodeBlock({ code, noCopy }: { code: string; noCopy?: boolean }) {
   return (
     <div className="relative">
       {!noCopy && <CopyButton text={code} />}
-      <pre className="text-xs bg-background border border-border rounded-lg p-4 overflow-x-auto leading-relaxed">
+      <pre className="text-xs bg-zinc-950 border border-zinc-800 rounded-lg p-4 overflow-x-auto leading-relaxed font-mono text-zinc-300">
         <code>{code}</code>
       </pre>
     </div>
@@ -25,7 +25,12 @@ function CodeBlock({ code, noCopy }: { code: string; noCopy?: boolean }) {
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-lg font-semibold mt-10 mb-4 pb-2 border-b border-border">{children}</h2>;
+  return (
+    <h2 className="text-base font-semibold mt-10 mb-4 pb-2 border-b border-zinc-800 text-zinc-100 font-mono flex items-center gap-2">
+      <span className="w-2 h-2 rounded-full bg-emerald-400" />
+      {children}
+    </h2>
+  );
 }
 
 function EndpointCard({
@@ -43,24 +48,24 @@ function EndpointCard({
 }) {
   const methodColor =
     method === "GET"
-      ? "text-emerald-400 bg-emerald-500/10"
-      : "text-blue-400 bg-blue-500/10";
+      ? "text-emerald-400 bg-emerald-950/60 border border-emerald-900/60"
+      : "text-blue-400 bg-blue-950/60 border border-blue-900/60";
 
   return (
-    <div className="border border-border rounded-lg mb-6 overflow-hidden">
-      <div className="flex items-center gap-3 px-4 py-3 bg-card border-b border-border">
+    <div className="border border-zinc-800 rounded-lg mb-6 overflow-hidden bg-zinc-950">
+      <div className="flex items-center gap-3 px-4 py-3 bg-zinc-900/60 border-b border-zinc-800">
         <span className={`px-2 py-0.5 text-[10px] font-mono font-bold rounded ${methodColor}`}>
           {method}
         </span>
-        <code className="text-sm font-mono">{path}</code>
+        <code className="text-sm font-mono text-zinc-200">{path}</code>
         {authRequired && (
-          <span className="ml-auto text-[10px] uppercase tracking-wider text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">
+          <span className="ml-auto text-[10px] uppercase tracking-wider text-amber-400 bg-amber-950/40 border border-amber-900/60 px-2 py-0.5 rounded font-mono">
             Requires x-api-key
           </span>
         )}
       </div>
       <div className="px-4 py-3 space-y-3">
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <p className="text-sm text-zinc-400 leading-relaxed">{description}</p>
         {children}
       </div>
     </div>
@@ -69,21 +74,21 @@ function EndpointCard({
 
 export default function DocsPage() {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-zinc-950 text-zinc-200 font-sans">
       {/* ── Header ─────────────────────────────────────────── */}
-      <header className="border-b border-border bg-card px-6 py-3 flex items-center justify-between">
+      <header className="border-b border-zinc-800 bg-zinc-950 px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link href="/" className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded bg-foreground flex items-center justify-center">
-              <span className="text-background font-bold text-sm font-mono">&lt;/&gt;</span>
+            <div className="w-7 h-7 rounded bg-zinc-100 flex items-center justify-center">
+              <span className="text-zinc-950 font-bold text-xs font-mono">&lt;/&gt;</span>
             </div>
-            <span className="text-lg font-semibold tracking-tight">CodeLens</span>
+            <span className="text-base font-semibold tracking-tight text-zinc-100">CodeLens</span>
           </Link>
-          <span className="text-muted-foreground">/ API Documentation</span>
+          <span className="text-zinc-500 font-mono text-xs">/ API Documentation</span>
         </div>
         <Link
           href="/"
-          className="px-3 py-1 text-xs font-medium rounded border border-border hover:bg-muted transition-colors"
+          className="px-3 py-1 text-xs font-mono font-medium rounded border border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors"
         >
           ← Back to App
         </Link>
@@ -91,50 +96,103 @@ export default function DocsPage() {
 
       {/* ── Content ────────────────────────────────────────── */}
       <main className="max-w-3xl mx-auto px-6 py-8">
-        <h1 className="text-2xl font-bold mb-2">CodeLens API v1</h1>
-        <p className="text-sm text-muted-foreground mb-6">
-          Programmatic access to CodeLens code explanations. All endpoints are
-          served under <code className="text-xs">/api/v1</code>.
+        <h1 className="text-2xl font-bold mb-2 tracking-tight text-white font-mono">
+          CodeLens API Reference
+        </h1>
+        <p className="text-sm text-zinc-400 mb-6 leading-relaxed">
+          Universal code explanation and learning engine. Compatible with Google Gemini, Groq, xAI, OpenRouter, OpenAI, and any custom OpenAI-compatible endpoint.
         </p>
 
-        {/* ── Authentication ─────────────────────────────────── */}
-        <SectionTitle>Authentication</SectionTitle>
-        <p className="text-sm text-muted-foreground mb-3">
-          All <code className="text-xs">/api/v1/*</code> endpoints require an{" "}
-          <code className="text-xs">x-api-key</code> header. Valid keys are
-          configured server-side via the <code className="text-xs">CLIENT_API_KEYS</code>{" "}
-          environment variable (comma-separated).
+        {/* ── Universal Provider Detection ───────────────────── */}
+        <SectionTitle>Universal BYOK & Provider Auto-Detection</SectionTitle>
+        <p className="text-sm text-zinc-400 mb-3 leading-relaxed">
+          CodeLens automatically identifies the AI provider from your API key prefix:
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-          <div className="border border-border rounded-lg p-3">
-            <div className="text-xs font-mono text-amber-400 mb-1">401 Unauthorized</div>
-            <div className="text-xs text-muted-foreground">Missing <code>x-api-key</code> header</div>
+        <div className="border border-zinc-800 rounded-lg overflow-hidden mb-6 text-xs font-mono">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-zinc-800 bg-zinc-900/60 text-zinc-400">
+                <th className="text-left px-4 py-2 font-medium">Key Prefix</th>
+                <th className="text-left px-4 py-2 font-medium">Provider</th>
+                <th className="text-left px-4 py-2 font-medium">Default Endpoint</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-800/80 text-zinc-300">
+              <tr>
+                <td className="px-4 py-2 text-emerald-400">AIza... / AQ....</td>
+                <td className="px-4 py-2">Google Gemini</td>
+                <td className="px-4 py-2 text-zinc-500">Google GenAI SDK</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-2 text-amber-400">gsk_...</td>
+                <td className="px-4 py-2">Groq</td>
+                <td className="px-4 py-2 text-zinc-500">https://api.groq.com/openai/v1</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-2 text-zinc-200">xai-...</td>
+                <td className="px-4 py-2">xAI Grok</td>
+                <td className="px-4 py-2 text-zinc-500">https://api.x.ai/v1</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-2 text-indigo-400">sk-or-...</td>
+                <td className="px-4 py-2">OpenRouter</td>
+                <td className="px-4 py-2 text-zinc-500">https://openrouter.ai/api/v1</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-2 text-lime-400">nvapi-...</td>
+                <td className="px-4 py-2">NVIDIA NIM</td>
+                <td className="px-4 py-2 text-zinc-500">https://integrate.api.nvidia.com/v1</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-2 text-teal-400">sk-...</td>
+                <td className="px-4 py-2">OpenAI</td>
+                <td className="px-4 py-2 text-zinc-500">https://api.openai.com/v1</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-2 text-purple-400">Any key + Base URL</td>
+                <td className="px-4 py-2">Custom OpenAI-compatible</td>
+                <td className="px-4 py-2 text-zinc-500">Your custom base URL (e.g. Ollama/vLLM)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        {/* ── Authentication ─────────────────────────────────── */}
+        <SectionTitle>Client Authentication</SectionTitle>
+        <p className="text-sm text-zinc-400 mb-3 leading-relaxed">
+          All external <code className="text-xs font-mono bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800">/api/v1/*</code> routes require an{" "}
+          <code className="text-xs font-mono bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800 text-zinc-200">x-api-key</code> header validated against the server&apos;s configured keys.
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4 font-mono">
+          <div className="border border-zinc-800 bg-zinc-900/40 rounded-lg p-3">
+            <div className="text-xs text-amber-400 mb-1">401 Unauthorized</div>
+            <div className="text-xs text-zinc-500 font-sans">Missing <code>x-api-key</code> header</div>
           </div>
-          <div className="border border-border rounded-lg p-3">
-            <div className="text-xs font-mono text-destructive mb-1">403 Forbidden</div>
-            <div className="text-xs text-muted-foreground">Invalid API key</div>
+          <div className="border border-zinc-800 bg-zinc-900/40 rounded-lg p-3">
+            <div className="text-xs text-red-400 mb-1">403 Forbidden</div>
+            <div className="text-xs text-zinc-500 font-sans">Invalid or unrecognized API key</div>
           </div>
         </div>
 
         {/* ── Endpoints ──────────────────────────────────────── */}
-        <SectionTitle>Endpoints</SectionTitle>
+        <SectionTitle>API Endpoints</SectionTitle>
 
         {/* Health */}
         <EndpointCard
           method="GET"
           path="/api/v1/health"
-          description="Health check. Returns service status and timestamp."
+          description="Health check endpoint. Confirms service availability and reports server time."
           authRequired
         >
-          <h4 className="text-xs uppercase tracking-wider text-muted-foreground">Response (200 OK)</h4>
+          <h4 className="text-xs uppercase tracking-wider text-zinc-400 font-mono">Response (200 OK)</h4>
           <CodeBlock
             code={`{
   "status": "ok",
-  "timestamp": "2025-01-01T00:00:00.000Z",
+  "timestamp": "2026-11-28T22:00:00.000Z",
   "service": "CodeLens API"
 }`}
           />
-          <h4 className="text-xs uppercase tracking-wider text-muted-foreground mt-3">cURL</h4>
+          <h4 className="text-xs uppercase tracking-wider text-zinc-400 font-mono mt-3">cURL</h4>
           <CodeBlock
             code={`curl -X GET http://localhost:3000/api/v1/health \\
   -H "x-api-key: dev-key-123"`}
@@ -145,162 +203,120 @@ export default function DocsPage() {
         <EndpointCard
           method="POST"
           path="/api/v1/explain"
-          description="Explain a code snippet using the Gemini AI. Supports BYOK via the x-gemini-api-key header."
+          description="Explain a code snippet using the selected AI provider. BYOK supported via request body or headers (x-provider-api-key, x-gemini-api-key)."
           authRequired
         >
-          <h4 className="text-xs uppercase tracking-wider text-muted-foreground">Request Body</h4>
+          <h4 className="text-xs uppercase tracking-wider text-zinc-400 font-mono">Request Body</h4>
           <CodeBlock
             code={`{
-  "code": "function add(a, b) { return a + b; }",
-  "language": "JavaScript",
-  "level": "Beginner",         // "Beginner" | "Intermediate" | "Deep Dive"
-  "model": "gemini-2.0-flash", // optional, defaults to gemini-2.0-flash
-  "webhookUrl": "https://..."  // optional, dispatches result to this URL
+  "code": "def quick_sort(arr): return arr if len(arr) <= 1 else ...",
+  "language": "Python",
+  "level": "Intermediate",       // "Beginner" | "Intermediate" | "Deep Dive"
+  "model": "llama-3.3-70b-versatile", // optional
+  "apiKey": "gsk_...",           // optional BYOK (or use x-provider-api-key)
+  "baseUrl": "https://...",      // optional custom endpoint
+  "webhookUrl": "https://..."    // optional outbound webhook
 }`}
           />
-          <h4 className="text-xs uppercase tracking-wider text-muted-foreground mt-3">Response (200 OK)</h4>
+          <h4 className="text-xs uppercase tracking-wider text-zinc-400 font-mono mt-3">Response (200 OK)</h4>
           <CodeBlock
             code={`{
-  "summary": "A simple addition function...",
+  "summary": "Implements the QuickSort algorithm recursively...",
   "lineByLine": [
     {
-      "lines": "1",
-      "codeSnippet": "function add(a, b) { return a + b; }",
-      "explanation": "Declares a function that takes two parameters..."
+      "lines": "Line 1",
+      "codeSnippet": "def quick_sort(arr):",
+      "explanation": "Defines the quick_sort function accepting a list."
     }
   ],
   "complexity": {
-    "time": "O(1)",
-    "space": "O(1)",
-    "explanation": "Constant time and space..."
+    "time": "O(n log n)",
+    "space": "O(log n)",
+    "explanation": "Average case is O(n log n), worst case O(n^2) on sorted input."
   },
   "keyConcepts": [
-    { "concept": "Functions", "description": "Reusable blocks of code..." }
+    { "concept": "Divide and Conquer", "description": "Breaking array into subproblems." }
   ],
   "improvements": [
-    "Add TypeScript type annotations for parameters and return type"
+    "Use median-of-three pivot selection to prevent worst-case O(n^2)."
   ],
-  "webhook": {                 // only present if webhookUrl was provided
-    "delivered": true,
-    "statusCode": 200
-  }
-}`}
-          />
-          <h4 className="text-xs uppercase tracking-wider text-muted-foreground mt-3">cURL (with BYOK)</h4>
-          <CodeBlock
-            code={`curl -X POST http://localhost:3000/api/v1/explain \\
-  -H "Content-Type: application/json" \\
-  -H "x-api-key: dev-key-123" \\
-  -H "x-gemini-api-key: YOUR_GEMINI_KEY" \\
-  -d '{
-    "code": "print(\\"hello\\")",
-    "language": "Python",
-    "level": "Beginner"
-  }'`}
-          />
-        </EndpointCard>
-
-        {/* Webhook Test */}
-        <EndpointCard
-          method="POST"
-          path="/api/v1/webhooks/test"
-          description="Send a test webhook event to verify delivery to your endpoint."
-          authRequired
-        >
-          <h4 className="text-xs uppercase tracking-wider text-muted-foreground">Request Body</h4>
-          <CodeBlock
-            code={`{
-  "webhookUrl": "https://your-server.com/webhook"
-}`}
-          />
-          <h4 className="text-xs uppercase tracking-wider text-muted-foreground mt-3">Response (200 OK)</h4>
-          <CodeBlock
-            code={`{
   "webhook": {
     "delivered": true,
     "statusCode": 200
   }
 }`}
           />
-          <h4 className="text-xs uppercase tracking-wider text-muted-foreground mt-3">cURL</h4>
+          <h4 className="text-xs uppercase tracking-wider text-zinc-400 font-mono mt-3">cURL (Groq BYOK Example)</h4>
           <CodeBlock
-            code={`curl -X POST http://localhost:3000/api/v1/webhooks/test \\
+            code={`curl -X POST http://localhost:3000/api/v1/explain \\
   -H "Content-Type: application/json" \\
   -H "x-api-key: dev-key-123" \\
-  -d '{"webhookUrl": "https://your-server.com/webhook"}'`}
+  -H "x-provider-api-key: gsk_your_groq_key" \\
+  -d '{
+    "code": "const add = (a, b) => a + b;",
+    "language": "TypeScript",
+    "level": "Beginner"
+  }'`}
           />
         </EndpointCard>
 
-        {/* Models (non-v1) */}
+        {/* Models Route */}
         <EndpointCard
           method="POST"
           path="/api/models"
-          description="List available Gemini models that support content generation. No API key auth required (uses server key or optional BYOK)."
+          description="Lists usable text/code generation models for the detected provider, with strict filtering to remove embeddings, vision-only, audio, and deprecated models."
         >
-          <h4 className="text-xs uppercase tracking-wider text-muted-foreground">Request Body</h4>
+          <h4 className="text-xs uppercase tracking-wider text-zinc-400 font-mono">Request Body</h4>
           <CodeBlock
             code={`{
-  "apiKey": "YOUR_GEMINI_KEY"  // optional, falls back to server default
+  "apiKey": "AIza...",   // optional BYOK
+  "baseUrl": "https://..." // optional custom base URL
 }`}
           />
-          <h4 className="text-xs uppercase tracking-wider text-muted-foreground mt-3">Response (200 OK)</h4>
+          <h4 className="text-xs uppercase tracking-wider text-zinc-400 font-mono mt-3">Response (200 OK)</h4>
           <CodeBlock
             code={`{
+  "provider": "Groq",
   "models": [
-    {
-      "id": "gemini-2.0-flash",
-      "displayName": "Gemini 2.0 Flash",
-      "description": "Fast and efficient model..."
-    }
+    { "id": "llama-3.3-70b-versatile", "displayName": "llama-3.3-70b-versatile" },
+    { "id": "llama-3.1-8b-instant", "displayName": "llama-3.1-8b-instant" }
   ]
 }`}
           />
         </EndpointCard>
 
-        {/* ── Webhook Payload ────────────────────────────────── */}
-        <SectionTitle>Webhook Payload</SectionTitle>
-        <p className="text-sm text-muted-foreground mb-3">
-          When a <code className="text-xs">webhookUrl</code> is provided, CodeLens sends an HTTP POST to that URL with the following payload. The request includes an{" "}
-          <code className="text-xs">x-codelens-signature</code> header containing
-          an HMAC-SHA256 signature of the body using <code className="text-xs">WEBHOOK_SECRET</code>.
+        {/* Webhooks Test */}
+        <EndpointCard
+          method="POST"
+          path="/api/v1/webhooks/test"
+          description="Dispatches a signed test webhook event to verify end-to-end receipt."
+          authRequired
+        >
+          <h4 className="text-xs uppercase tracking-wider text-zinc-400 font-mono">cURL</h4>
+          <CodeBlock
+            code={`curl -X POST http://localhost:3000/api/v1/webhooks/test \\
+  -H "Content-Type: application/json" \\
+  -H "x-api-key: dev-key-123" \\
+  -d '{"webhookUrl": "https://webhook.site/your-uuid"}'`}
+          />
+        </EndpointCard>
+
+        {/* ── Webhook Signature ──────────────────────────────── */}
+        <SectionTitle>Webhook Payload & HMAC Signature</SectionTitle>
+        <p className="text-sm text-zinc-400 mb-3 leading-relaxed">
+          Outbound webhooks include the <code className="text-xs font-mono bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800 text-zinc-200">x-codelens-signature</code> header containing the HMAC-SHA256 signature calculated from the body using your server&apos;s <code className="text-xs font-mono bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800">WEBHOOK_SECRET</code>.
         </p>
         <CodeBlock
           code={`{
   "event": "code.explained",
-  "timestamp": "2025-01-01T00:00:00.000Z",
+  "timestamp": "2026-11-28T22:00:00.000Z",
   "status": "completed",
-  "data": {
-    "summary": "...",
-    "lineByLine": [...],
-    "complexity": {...},
-    "keyConcepts": [...],
-    "improvements": [...]
-  }
+  "data": { ...explanation }
 }`}
         />
 
-        {/* ── Error Codes ────────────────────────────────────── */}
-        <SectionTitle>HTTP Status Codes</SectionTitle>
-        <div className="border border-border rounded-lg overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border bg-card">
-                <th className="text-left px-4 py-2 text-xs uppercase tracking-wider text-muted-foreground">Code</th>
-                <th className="text-left px-4 py-2 text-xs uppercase tracking-wider text-muted-foreground">Meaning</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              <tr><td className="px-4 py-2 font-mono text-emerald-400">200</td><td className="px-4 py-2 text-muted-foreground">Success</td></tr>
-              <tr><td className="px-4 py-2 font-mono text-amber-400">400</td><td className="px-4 py-2 text-muted-foreground">Bad Request — empty code, over 15k chars, or missing fields</td></tr>
-              <tr><td className="px-4 py-2 font-mono text-amber-400">401</td><td className="px-4 py-2 text-muted-foreground">Unauthorized — missing x-api-key header</td></tr>
-              <tr><td className="px-4 py-2 font-mono text-destructive">403</td><td className="px-4 py-2 text-muted-foreground">Forbidden — invalid API key</td></tr>
-              <tr><td className="px-4 py-2 font-mono text-destructive">500</td><td className="px-4 py-2 text-muted-foreground">Internal Server Error — Gemini failure or server misconfiguration</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div className="mt-12 mb-8 text-center text-xs text-muted-foreground">
-          CodeLens API Documentation — Built with Next.js
+        <div className="mt-12 mb-8 text-center text-xs text-zinc-600 font-mono">
+          CodeLens Production API — Next.js App Router
         </div>
       </main>
     </div>
