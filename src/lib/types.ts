@@ -23,6 +23,7 @@ export interface ExplainRequest {
   apiKey?: string;
   baseUrl?: string;
   webhookUrl?: string;
+  useDemoKey?: boolean;
 }
 
 // ─── Structured Explanation Response ──────────────────────────────────
@@ -83,3 +84,30 @@ export interface ApiError {
   error: string;
   details?: string;
 }
+
+// ─── UI Customization Preferences ──────────────────────────────────
+export type ThemeMode = "zinc" | "obsidian" | "slate" | "light";
+export type AccentColor = "emerald" | "blue" | "amber" | "rose" | "monochrome";
+export type EditorFontSize = "small" | "medium" | "large";
+export type LayoutMode = "split" | "stacked";
+export type SpacingMode = "compact" | "comfortable";
+
+export interface UIPrefs {
+  theme: ThemeMode;
+  accent: AccentColor;
+  fontSize: EditorFontSize;
+  showLineNumbers: boolean;
+  wordWrap: boolean;
+  layout: LayoutMode;
+  spacing: SpacingMode;
+}
+
+export const DEFAULT_UI_PREFS: UIPrefs = {
+  theme: "zinc",
+  accent: "emerald",
+  fontSize: "small",
+  showLineNumbers: true,
+  wordWrap: false,
+  layout: "split",
+  spacing: "comfortable",
+};

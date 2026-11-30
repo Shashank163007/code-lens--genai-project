@@ -5,16 +5,16 @@ import { dispatchWebhook } from "@/lib/webhook";
 import type { ExplainRequest, WebhookResult } from "@/lib/types";
 
 export async function POST(request: NextRequest) {
-  // Auth check
+  // 1. Mandatory client API key verification for external consumers
   const authError = validateApiKey(request);
   if (authError) return authError;
 
   try {
-    const body = (await request.json()) as Partial<ExplainRequest> & {
+    const body = (await request.json().catch(() => ({}))) as Partial<ExplainRequest> & {
       webhookUrl?: string;
     };
 
-    // Allow BYOK via header (supports x-gemini-api-key or x-provider-api-key)
+    // Allow BYOK via header (supports x-provider-api-key or x-gemini-api-key)
     const headerApiKey =
       request.headers.get("x-provider-api-key") ||
       request.headers.get("x-gemini-api-key");
@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
 
     const explanation = await explainCodeUnified(explainRequest);
 
-    // Webhook dispatch (non-blocking, never crashes main request)
+    // Webhook dispatch with SSRF protection (non-blocking, never crashes main request)
     let webhook: WebhookResult | undefined;
     if (body.webhookUrl) {
       webhook = await dispatchWebhook(body.webhookUrl, {
@@ -50,7 +50,14 @@ export async function POST(request: NextRequest) {
     if (err instanceof InputValidationError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
-    const message = err instanceof Error ? err.message : "Internal server error";
-    return NextResponse.json({ error: message }, { status: 500 });
+
+    console.error("[CodeLens v1 Explain API Error]:", err);
+
+    const safeMessage =
+      err instanceof Error
+        ? err.message
+        : "Internal server error occurred while processing explanation.";
+
+    return NextResponse.json({ error: safeMessage }, { status: 500 });
   }
 }

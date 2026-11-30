@@ -76,26 +76,26 @@ export default function DocsPage() {
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-200 font-sans">
       {/* ── Header ─────────────────────────────────────────── */}
-      <header className="border-b border-zinc-800 bg-zinc-950 px-6 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <header className="border-b border-zinc-800 bg-zinc-950 px-4 sm:px-6 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-2 sm:gap-3">
           <Link href="/" className="flex items-center gap-2">
             <div className="w-7 h-7 rounded bg-zinc-100 flex items-center justify-center">
               <span className="text-zinc-950 font-bold text-xs font-mono">&lt;/&gt;</span>
             </div>
-            <span className="text-base font-semibold tracking-tight text-zinc-100">CodeLens</span>
+            <span className="text-sm sm:text-base font-semibold tracking-tight text-zinc-100">CodeLens</span>
           </Link>
-          <span className="text-zinc-500 font-mono text-xs">/ API Documentation</span>
+          <span className="text-zinc-500 font-mono text-xs hidden sm:inline">/ API Documentation</span>
         </div>
         <Link
           href="/"
-          className="px-3 py-1 text-xs font-mono font-medium rounded border border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors"
+          className="px-2.5 sm:px-3 py-1 text-xs font-mono font-medium rounded border border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors"
         >
-          ← Back to App
+          ← Back
         </Link>
       </header>
 
       {/* ── Content ────────────────────────────────────────── */}
-      <main className="max-w-3xl mx-auto px-6 py-8">
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <h1 className="text-2xl font-bold mb-2 tracking-tight text-white font-mono">
           CodeLens API Reference
         </h1>
@@ -108,7 +108,7 @@ export default function DocsPage() {
         <p className="text-sm text-zinc-400 mb-3 leading-relaxed">
           CodeLens automatically identifies the AI provider from your API key prefix:
         </p>
-        <div className="border border-zinc-800 rounded-lg overflow-hidden mb-6 text-xs font-mono">
+        <div className="border border-zinc-800 rounded-lg overflow-x-auto mb-6 text-xs font-mono">
           <table className="w-full">
             <thead>
               <tr className="border-b border-zinc-800 bg-zinc-900/60 text-zinc-400">

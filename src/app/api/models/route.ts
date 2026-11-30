@@ -4,15 +4,33 @@ import { listModelsUnified, InputValidationError } from "@/lib/ai-provider";
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
-    const { apiKey, baseUrl } = body as { apiKey?: string; baseUrl?: string };
+    const { apiKey, baseUrl, useDemoKey } = body as {
+      apiKey?: string;
+      baseUrl?: string;
+      useDemoKey?: boolean;
+    };
 
-    const { provider, models } = await listModelsUnified(apiKey, baseUrl);
+    // When useDemoKey is true, do not pass any client-side key
+    const resolvedKey = useDemoKey ? undefined : (apiKey || "").trim();
+
+    const { provider, models } = await listModelsUnified(
+      resolvedKey || undefined,
+      baseUrl
+    );
+
     return NextResponse.json({ provider, models });
   } catch (err) {
     if (err instanceof InputValidationError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
-    const message = err instanceof Error ? err.message : "Failed to list models";
-    return NextResponse.json({ error: message }, { status: 500 });
+
+    console.error("[CodeLens Models API Error]:", err);
+
+    const safeMessage =
+      err instanceof Error
+        ? err.message
+        : "Failed to retrieve available models. Please verify your API key.";
+
+    return NextResponse.json({ error: safeMessage }, { status: 500 });
   }
 }

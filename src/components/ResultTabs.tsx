@@ -1,16 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import type { CodeExplanation } from "@/lib/types";
+import type { CodeExplanation, UIPrefs } from "@/lib/types";
 
 type Tab = "overview" | "complexity" | "improvements" | "raw";
 
 interface ResultTabsProps {
   result: CodeExplanation | null;
   loading: boolean;
+  prefs: UIPrefs;
 }
 
-export default function ResultTabs({ result, loading }: ResultTabsProps) {
+export default function ResultTabs({ result, loading, prefs }: ResultTabsProps) {
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [copiedJson, setCopiedJson] = useState(false);
@@ -36,20 +37,24 @@ export default function ResultTabs({ result, loading }: ResultTabsProps) {
     setTimeout(() => setCopiedJson(false), 2000);
   };
 
+  const paddingClass = prefs.spacing === "compact" ? "p-3 space-y-4" : "p-5 space-y-6";
+
   if (loading) {
-    return <LoadingSkeleton />;
+    return <LoadingSkeleton prefs={prefs} />;
   }
 
   if (!result) {
     return (
-      <div className="flex items-center justify-center h-full text-zinc-500">
+      <div className="flex items-center justify-center h-full text-[var(--text-muted)]">
         <div className="text-center space-y-2.5 px-8 max-w-sm">
-          <div className="w-10 h-10 mx-auto rounded border border-zinc-800 bg-zinc-900/60 flex items-center justify-center font-mono text-zinc-400 text-sm">
+          <div className="w-10 h-10 mx-auto rounded border border-[var(--border-app)] bg-[var(--bg-surface)] flex items-center justify-center font-mono text-[var(--text-secondary)] text-sm">
             &lt;/&gt;
           </div>
-          <p className="text-sm font-medium text-zinc-300">No explanation yet</p>
-          <p className="text-xs text-zinc-500 leading-relaxed">
-            Paste code on the left (or click &quot;Load Sample&quot;), choose your depth, and click &quot;Explain Code&quot;.
+          <p className="text-sm font-medium text-[var(--text-primary)]">
+            No explanation yet
+          </p>
+          <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+            Paste your code on the left, choose your depth, and click &quot;Explain Code&quot;.
           </p>
         </div>
       </div>
@@ -57,17 +62,17 @@ export default function ResultTabs({ result, loading }: ResultTabsProps) {
   }
 
   return (
-    <div className="flex flex-col h-full bg-zinc-950">
-      {/* ── Tab Bar ──────────────────────────────────────── */}
-      <div className="flex border-b border-zinc-800 bg-zinc-950 px-2 shrink-0">
+    <div className="flex flex-col h-full bg-[var(--bg-app)] text-[var(--text-primary)] transition-colors">
+      {/* ── Tab Bar (Responsive Horizontal Scroll) ───────── */}
+      <div className="flex border-b border-[var(--border-app)] bg-[var(--bg-header)] px-2 shrink-0 overflow-x-auto no-scrollbar">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2.5 text-xs font-medium border-b-2 transition-colors ${
+            className={`px-3 sm:px-4 py-2.5 text-xs font-medium border-b-2 transition-colors font-mono whitespace-nowrap shrink-0 ${
               activeTab === tab.id
-                ? "border-emerald-400 text-zinc-100 font-semibold"
-                : "border-transparent text-zinc-400 hover:text-zinc-200"
+                ? "border-[var(--accent-color)] text-[var(--accent-color)] font-semibold"
+                : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
             {tab.label}
@@ -76,16 +81,17 @@ export default function ResultTabs({ result, loading }: ResultTabsProps) {
       </div>
 
       {/* ── Tab Content ──────────────────────────────────── */}
-      <div className="flex-1 overflow-auto p-5">
+      <div className={`flex-1 overflow-auto ${paddingClass}`}>
         {activeTab === "overview" && (
           <OverviewTab
             result={result}
             onCopySummary={handleCopySummary}
             copiedSummary={copiedSummary}
+            prefs={prefs}
           />
         )}
-        {activeTab === "complexity" && <ComplexityTab result={result} />}
-        {activeTab === "improvements" && <ImprovementsTab result={result} />}
+        {activeTab === "complexity" && <ComplexityTab result={result} prefs={prefs} />}
+        {activeTab === "improvements" && <ImprovementsTab result={result} prefs={prefs} />}
         {activeTab === "raw" && (
           <RawTab
             result={result}
@@ -102,25 +108,27 @@ export default function ResultTabs({ result, loading }: ResultTabsProps) {
    Loading Skeleton
    ═══════════════════════════════════════════════════════════════════════ */
 
-function LoadingSkeleton() {
+function LoadingSkeleton({ prefs }: { prefs: UIPrefs }) {
+  const paddingClass = prefs.spacing === "compact" ? "p-3 space-y-4" : "p-5 space-y-6";
+
   return (
-    <div className="p-5 space-y-6 animate-pulse">
+    <div className={`${paddingClass} animate-pulse`}>
       {/* Summary Skeleton */}
-      <div className="bg-zinc-900/70 border border-zinc-800 rounded-lg p-4 space-y-3">
+      <div className="bg-[var(--bg-card)] border border-[var(--border-app)] rounded-lg p-4 space-y-3">
         <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-zinc-700" />
-          <div className="h-3 w-20 bg-zinc-800 rounded" />
+          <div className="w-2 h-2 rounded-full bg-[var(--border-app)]" />
+          <div className="h-3 w-20 bg-[var(--bg-surface)] rounded" />
         </div>
         <div className="space-y-2">
-          <div className="h-3.5 bg-zinc-800/80 rounded w-full" />
-          <div className="h-3.5 bg-zinc-800/80 rounded w-4/5" />
+          <div className="h-3.5 bg-[var(--bg-surface)] rounded w-full" />
+          <div className="h-3.5 bg-[var(--bg-surface)] rounded w-4/5" />
         </div>
       </div>
 
       {/* Breakdown Header */}
       <div className="flex items-center gap-2">
-        <div className="w-2 h-2 rounded-full bg-zinc-700" />
-        <div className="h-3 w-36 bg-zinc-800 rounded" />
+        <div className="w-2 h-2 rounded-full bg-[var(--border-app)]" />
+        <div className="h-3 w-36 bg-[var(--bg-surface)] rounded" />
       </div>
 
       {/* Line Cards Skeleton */}
@@ -128,11 +136,11 @@ function LoadingSkeleton() {
         {[1, 2, 3].map((n) => (
           <div
             key={n}
-            className="border border-zinc-800 rounded-lg overflow-hidden bg-zinc-900/30 space-y-2 p-3"
+            className="border border-[var(--border-app)] rounded-lg overflow-hidden bg-[var(--bg-card)] space-y-2 p-3"
           >
-            <div className="h-4 w-16 bg-zinc-800 rounded" />
-            <div className="h-8 bg-zinc-950 rounded border border-zinc-800/60" />
-            <div className="h-3 bg-zinc-800/60 rounded w-5/6" />
+            <div className="h-4 w-16 bg-[var(--bg-surface)] rounded" />
+            <div className="h-8 bg-[var(--bg-code)] rounded border border-[var(--border-app)]" />
+            <div className="h-3 bg-[var(--bg-surface)] rounded w-5/6" />
           </div>
         ))}
       </div>
@@ -148,30 +156,46 @@ function OverviewTab({
   result,
   onCopySummary,
   copiedSummary,
+  prefs,
 }: {
   result: CodeExplanation;
   onCopySummary: () => void;
   copiedSummary: boolean;
+  prefs: UIPrefs;
 }) {
+  const explanationFont =
+    prefs.fontSize === "large"
+      ? "text-base"
+      : prefs.fontSize === "medium"
+      ? "text-sm"
+      : "text-xs";
+
+  const codeFont =
+    prefs.fontSize === "large"
+      ? "text-base"
+      : prefs.fontSize === "medium"
+      ? "text-sm"
+      : "text-xs";
+
   return (
     <div className="space-y-6">
       {/* ── Summary Elevated Card ────────────────────────────── */}
-      <section className="bg-zinc-900/70 border border-zinc-800 rounded-lg p-4 space-y-2 relative group">
+      <section className="bg-[var(--bg-card)] border border-[var(--border-app)] rounded-lg p-4 space-y-2 relative group shadow-xs">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <h3 className="text-xs font-semibold tracking-wider uppercase text-zinc-400 font-mono">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-color)]" />
+            <h3 className="text-xs font-semibold tracking-wider uppercase text-[var(--text-secondary)] font-mono">
               Summary
             </h3>
           </div>
           <button
             onClick={onCopySummary}
-            className="text-[11px] font-mono text-zinc-400 hover:text-zinc-200 px-2 py-0.5 rounded border border-zinc-800 hover:bg-zinc-800/80 transition-colors"
+            className="text-[11px] font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] px-2 py-0.5 rounded border border-[var(--border-app)] hover:bg-[var(--bg-surface)] transition-colors"
           >
             {copiedSummary ? "Copied!" : "Copy Summary"}
           </button>
         </div>
-        <p className="text-sm text-zinc-200 leading-relaxed font-normal">
+        <p className={`${explanationFont} text-[var(--text-primary)] leading-relaxed font-normal`}>
           {result.summary}
         </p>
       </section>
@@ -179,8 +203,8 @@ function OverviewTab({
       {/* ── Line-by-Line Breakdown ──────────────────────────── */}
       <section>
         <div className="flex items-center gap-2 mb-3">
-          <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-          <h3 className="text-xs font-semibold tracking-wider uppercase text-zinc-400 font-mono">
+          <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-color)]" />
+          <h3 className="text-xs font-semibold tracking-wider uppercase text-[var(--text-secondary)] font-mono">
             Line-by-Line Breakdown
           </h3>
         </div>
@@ -189,26 +213,28 @@ function OverviewTab({
           {result.lineByLine.map((item, i) => (
             <div
               key={i}
-              className="border border-zinc-800 rounded-lg overflow-hidden bg-zinc-900/30"
+              className="border border-[var(--border-app)] rounded-lg overflow-hidden bg-[var(--bg-card)] shadow-xs"
             >
-              {/* Header with clean monospace pill badge (NO uppercase, NO 'LINES' prefix) */}
-              <div className="bg-zinc-900/70 px-3.5 py-2 border-b border-zinc-800/80 flex items-center justify-between">
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium bg-zinc-800 text-zinc-300 border border-zinc-700/60">
+              {/* Header with clean monospace pill badge */}
+              <div className="bg-[var(--bg-surface)] px-3.5 py-2 border-b border-[var(--border-app)] flex items-center justify-between">
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium bg-[var(--bg-app)] text-[var(--text-primary)] border border-[var(--border-app)]">
                   {item.lines}
                 </span>
               </div>
 
               {/* Code snippet block - only rendered if codeSnippet is present */}
               {item.codeSnippet && item.codeSnippet.trim().length > 0 && (
-                <div className="p-3 bg-zinc-950/60 border-b border-zinc-800/80">
-                  <pre className="font-mono text-sm bg-zinc-950 px-3 py-2 rounded border border-zinc-800 text-emerald-400 overflow-x-auto leading-relaxed whitespace-pre">
+                <div className="p-3 bg-[var(--bg-code)] border-b border-[var(--border-app)]">
+                  <pre
+                    className={`font-mono ${codeFont} text-[var(--accent-color)] overflow-x-auto leading-relaxed whitespace-pre`}
+                  >
                     <code>{item.codeSnippet}</code>
                   </pre>
                 </div>
               )}
 
               {/* Clean explanation text */}
-              <div className="p-3.5 text-sm text-zinc-300 leading-relaxed">
+              <div className={`p-3.5 ${explanationFont} text-[var(--text-secondary)] leading-relaxed`}>
                 {item.explanation}
               </div>
             </div>
@@ -223,36 +249,49 @@ function OverviewTab({
    Complexity & Concepts Tab
    ═══════════════════════════════════════════════════════════════════════ */
 
-function ComplexityTab({ result }: { result: CodeExplanation }) {
+function ComplexityTab({
+  result,
+  prefs,
+}: {
+  result: CodeExplanation;
+  prefs: UIPrefs;
+}) {
+  const explanationFont =
+    prefs.fontSize === "large"
+      ? "text-base"
+      : prefs.fontSize === "medium"
+      ? "text-sm"
+      : "text-xs";
+
   return (
     <div className="space-y-6">
       {/* Complexity */}
       <section>
         <div className="flex items-center gap-2 mb-3">
-          <span className="w-1.5 h-1.5 rounded-full bg-purple-400" />
-          <h3 className="text-xs font-semibold tracking-wider uppercase text-zinc-400 font-mono">
+          <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-color)]" />
+          <h3 className="text-xs font-semibold tracking-wider uppercase text-[var(--text-secondary)] font-mono">
             Complexity Analysis
           </h3>
         </div>
-        <div className="grid grid-cols-2 gap-3 mb-3">
-          <div className="border border-zinc-800 bg-zinc-900/50 rounded-lg p-3">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-400 mb-1 font-mono">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+          <div className="border border-[var(--border-app)] bg-[var(--bg-card)] rounded-lg p-3">
+            <div className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 font-mono">
               Time Complexity
             </div>
-            <div className="text-sm font-mono font-semibold text-emerald-400">
+            <div className="text-sm font-mono font-semibold text-[var(--accent-color)]">
               {result.complexity.time}
             </div>
           </div>
-          <div className="border border-zinc-800 bg-zinc-900/50 rounded-lg p-3">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-400 mb-1 font-mono">
+          <div className="border border-[var(--border-app)] bg-[var(--bg-card)] rounded-lg p-3">
+            <div className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 font-mono">
               Space Complexity
             </div>
-            <div className="text-sm font-mono font-semibold text-emerald-400">
+            <div className="text-sm font-mono font-semibold text-[var(--accent-color)]">
               {result.complexity.space}
             </div>
           </div>
         </div>
-        <div className="bg-zinc-900/40 border border-zinc-800 rounded-lg p-3.5 text-sm text-zinc-300 leading-relaxed">
+        <div className={`bg-[var(--bg-card)] border border-[var(--border-app)] rounded-lg p-3.5 ${explanationFont} text-[var(--text-secondary)] leading-relaxed`}>
           {result.complexity.explanation}
         </div>
       </section>
@@ -260,8 +299,8 @@ function ComplexityTab({ result }: { result: CodeExplanation }) {
       {/* Key Concepts */}
       <section>
         <div className="flex items-center gap-2 mb-3">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-          <h3 className="text-xs font-semibold tracking-wider uppercase text-zinc-400 font-mono">
+          <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-color)]" />
+          <h3 className="text-xs font-semibold tracking-wider uppercase text-[var(--text-secondary)] font-mono">
             Key Concepts
           </h3>
         </div>
@@ -269,12 +308,12 @@ function ComplexityTab({ result }: { result: CodeExplanation }) {
           {result.keyConcepts.map((kc, i) => (
             <div
               key={i}
-              className="border border-zinc-800 bg-zinc-900/40 rounded-lg p-3.5"
+              className="border border-[var(--border-app)] bg-[var(--bg-card)] rounded-lg p-3.5"
             >
-              <div className="text-sm font-medium text-zinc-200 mb-1">
+              <div className="text-sm font-medium text-[var(--text-primary)] mb-1">
                 {kc.concept}
               </div>
-              <div className="text-xs text-zinc-400 leading-relaxed">
+              <div className={`text-xs text-[var(--text-secondary)] leading-relaxed`}>
                 {kc.description}
               </div>
             </div>
@@ -289,24 +328,39 @@ function ComplexityTab({ result }: { result: CodeExplanation }) {
    Improvements Tab
    ═══════════════════════════════════════════════════════════════════════ */
 
-function ImprovementsTab({ result }: { result: CodeExplanation }) {
+function ImprovementsTab({
+  result,
+  prefs,
+}: {
+  result: CodeExplanation;
+  prefs: UIPrefs;
+}) {
+  const explanationFont =
+    prefs.fontSize === "large"
+      ? "text-base"
+      : prefs.fontSize === "medium"
+      ? "text-sm"
+      : "text-xs";
+
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2 mb-3">
-        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-        <h3 className="text-xs font-semibold tracking-wider uppercase text-zinc-400 font-mono">
+        <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-color)]" />
+        <h3 className="text-xs font-semibold tracking-wider uppercase text-[var(--text-secondary)] font-mono">
           Suggested Improvements
         </h3>
       </div>
       {result.improvements.map((tip, i) => (
         <div
           key={i}
-          className="flex gap-3 border border-zinc-800 bg-zinc-900/40 rounded-lg p-3.5"
+          className="flex gap-3 border border-[var(--border-app)] bg-[var(--bg-card)] rounded-lg p-3.5"
         >
-          <span className="shrink-0 w-5 h-5 rounded bg-zinc-800 flex items-center justify-center text-[10px] font-mono text-zinc-300">
+          <span className="shrink-0 w-5 h-5 rounded bg-[var(--bg-surface)] border border-[var(--border-app)] flex items-center justify-center text-[10px] font-mono text-[var(--text-primary)]">
             {i + 1}
           </span>
-          <p className="text-sm text-zinc-300 leading-relaxed">{tip}</p>
+          <p className={`${explanationFont} text-[var(--text-secondary)] leading-relaxed`}>
+            {tip}
+          </p>
         </div>
       ))}
     </div>
@@ -332,11 +386,11 @@ function RawTab({
     <div className="relative">
       <button
         onClick={onCopyJson}
-        className="absolute top-2.5 right-2.5 px-2.5 py-1 text-[11px] font-mono uppercase tracking-wider rounded border border-zinc-700 bg-zinc-800 text-zinc-300 hover:text-white transition-colors"
+        className="absolute top-2.5 right-2.5 px-2.5 py-1 text-[11px] font-mono uppercase tracking-wider rounded border border-[var(--border-app)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
       >
         {copiedJson ? "Copied!" : "Copy JSON"}
       </button>
-      <pre className="text-xs bg-zinc-950 border border-zinc-800 rounded-lg p-4 overflow-auto max-h-[calc(100vh-180px)] leading-relaxed text-zinc-300 font-mono">
+      <pre className="text-xs bg-[var(--bg-code)] border border-[var(--border-app)] rounded-lg p-4 overflow-auto max-h-[calc(100vh-180px)] leading-relaxed text-[var(--text-primary)] font-mono">
         <code>{json}</code>
       </pre>
     </div>

@@ -18,6 +18,7 @@ interface HeaderProps {
   onLoadModels: () => void;
   modelsLoading: boolean;
   modelsError: string;
+  onOpenCustomize: () => void;
 }
 
 const PROVIDER_STYLES: Record<ProviderName, { badge: string; dot: string }> = {
@@ -65,61 +66,66 @@ export default function Header({
   onLoadModels,
   modelsLoading,
   modelsError,
+  onOpenCustomize,
 }: HeaderProps) {
   const [showKey, setShowKey] = useState(false);
   const [showBaseUrl, setShowBaseUrl] = useState(false);
+  const [mobileConfigOpen, setMobileConfigOpen] = useState(false);
 
   const providerStyle =
     PROVIDER_STYLES[detectedProvider] || PROVIDER_STYLES.Gemini;
 
   return (
-    <header className="border-b border-zinc-800 bg-zinc-950 px-4 py-2.5">
-      <div className="flex items-center gap-3.5 flex-wrap justify-between">
-        {/* ── App Logo & Title ─────────────────────────────── */}
-        <div className="flex items-center gap-3">
+    <header className="border-b border-[var(--border-app)] bg-[var(--bg-header)] px-3 sm:px-4 py-2 transition-colors">
+      {/* ── Main Header Row ──────────────────────────────────── */}
+      <div className="flex items-center justify-between gap-2.5">
+        {/* App Logo & Title */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <Link href="/" className="flex items-center gap-2 shrink-0">
-            <div className="w-7 h-7 rounded bg-zinc-100 flex items-center justify-center">
-              <span className="text-zinc-950 font-bold text-xs font-mono">
+            <div className="w-7 h-7 rounded bg-[var(--btn-primary-bg)] flex items-center justify-center">
+              <span className="text-[var(--btn-primary-text)] font-bold text-xs font-mono">
                 &lt;/&gt;
               </span>
             </div>
-            <span className="text-base font-semibold tracking-tight text-zinc-100">
+            <span className="text-sm sm:text-base font-semibold tracking-tight text-[var(--text-primary)] font-mono">
               CodeLens
             </span>
           </Link>
 
           {/* Provider Badge */}
           <span
-            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono font-medium border ${providerStyle.badge}`}
+            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-mono font-medium border ${providerStyle.badge}`}
             title={`Detected Provider: ${detectedProvider}`}
           >
             <span className={`w-1.5 h-1.5 rounded-full ${providerStyle.dot}`} />
-            {useDemoKey ? "Gemini (Demo)" : detectedProvider}
+            <span className="max-w-[85px] sm:max-w-none truncate">
+              {useDemoKey ? "Gemini (Demo)" : detectedProvider}
+            </span>
           </span>
         </div>
 
-        {/* ── Controls Section ─────────────────────────────── */}
-        <div className="flex items-center gap-2 flex-1 min-w-0 justify-end flex-wrap">
+        {/* ── Desktop Inline Controls (Hidden on Mobile < 768px) ── */}
+        <div className="hidden md:flex items-center gap-2 flex-1 min-w-0 justify-end">
           {/* Demo Key Toggle */}
-          <label className="flex items-center gap-1.5 text-xs text-zinc-400 shrink-0 cursor-pointer select-none px-2 py-1 rounded hover:bg-zinc-900 border border-transparent hover:border-zinc-800 transition-colors">
+          <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] shrink-0 cursor-pointer select-none px-2 py-1 rounded hover:bg-[var(--bg-surface)] border border-transparent hover:border-[var(--border-app)] transition-colors">
             <input
               type="checkbox"
               checked={useDemoKey}
               onChange={(e) => setUseDemoKey(e.target.checked)}
-              className="accent-zinc-200 w-3.5 h-3.5"
+              className="accent-[var(--accent-color)] w-3.5 h-3.5"
             />
             Demo Key
           </label>
 
           {/* BYOK Input with Eye and Custom Base URL Toggle */}
           {!useDemoKey && (
-            <div className="flex items-center gap-1 bg-zinc-900/90 border border-zinc-800 rounded px-1.5 py-0.5 max-w-[340px] flex-1">
+            <div className="flex items-center gap-1 bg-[var(--bg-surface)] border border-[var(--border-app)] rounded px-1.5 py-0.5 max-w-[280px] lg:max-w-[340px] flex-1">
               <input
                 type={showKey ? "text" : "password"}
-                placeholder="Paste API key (AIza..., AQ...., gsk_..., xai-..., nvapi-..., sk-...)"
+                placeholder="Paste API key (AIza..., gsk_..., etc.)"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                className="bg-transparent text-xs font-mono text-zinc-200 placeholder:text-zinc-500 focus:outline-none flex-1 min-w-[120px] px-1 py-0.5"
+                className="bg-transparent text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none flex-1 min-w-[100px] px-1 py-0.5"
               />
 
               {/* Show/Hide Eye Toggle */}
@@ -127,7 +133,7 @@ export default function Header({
                 type="button"
                 onClick={() => setShowKey(!showKey)}
                 title={showKey ? "Hide key" : "Show key"}
-                className="p-1 text-zinc-400 hover:text-zinc-200 transition-colors rounded hover:bg-zinc-800 text-xs"
+                className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors rounded hover:bg-[var(--bg-card)] text-xs"
               >
                 {showKey ? (
                   <svg
@@ -167,10 +173,10 @@ export default function Header({
                 type="button"
                 onClick={() => setShowBaseUrl(!showBaseUrl)}
                 title="Configure custom base URL"
-                className={`p-1 transition-colors rounded hover:bg-zinc-800 text-xs ${
+                className={`p-1 transition-colors rounded hover:bg-[var(--bg-card)] text-xs ${
                   showBaseUrl || baseUrl
-                    ? "text-purple-400"
-                    : "text-zinc-400 hover:text-zinc-200"
+                    ? "text-[var(--accent-color)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <svg
@@ -195,11 +201,11 @@ export default function Header({
           <button
             onClick={onLoadModels}
             disabled={modelsLoading}
-            className="shrink-0 px-2.5 py-1 text-xs font-medium rounded border border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800 transition-colors disabled:opacity-50"
+            className="shrink-0 px-2.5 py-1 text-xs font-medium rounded border border-[var(--border-app)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-colors disabled:opacity-50"
           >
             {modelsLoading ? (
               <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 border border-zinc-400 border-t-transparent rounded-full animate-spin" />
+                <span className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin" />
                 Loading…
               </span>
             ) : (
@@ -212,7 +218,7 @@ export default function Header({
             <select
               value={selectedModel}
               onChange={(e) => setSelectedModel(e.target.value)}
-              className="bg-zinc-900 border border-zinc-800 text-zinc-200 rounded px-2 py-1 text-xs font-mono max-w-[210px] focus:outline-none focus:border-zinc-600 truncate"
+              className="bg-[var(--bg-surface)] border border-[var(--border-app)] text-[var(--text-primary)] rounded px-2 py-1 text-xs font-mono max-w-[190px] lg:max-w-[220px] focus:outline-none focus:border-[var(--accent-color)] truncate"
             >
               {models.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -225,40 +231,177 @@ export default function Header({
           {/* Error Pill */}
           {modelsError && (
             <span
-              className="text-xs text-red-400 truncate max-w-[180px] bg-red-950/40 border border-red-900/60 px-2 py-0.5 rounded"
+              className="text-xs text-red-400 truncate max-w-[140px] bg-red-950/40 border border-red-900/60 px-2 py-0.5 rounded"
               title={modelsError}
             >
               {modelsError}
             </span>
           )}
+        </div>
+
+        {/* ── Action Buttons (Always Visible) ─────────────────── */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Mobile Config Toggle (< 768px) */}
+          <button
+            type="button"
+            onClick={() => setMobileConfigOpen(!mobileConfigOpen)}
+            className={`md:hidden px-2 py-1 text-xs font-mono rounded border transition-colors flex items-center gap-1 ${
+              mobileConfigOpen
+                ? "bg-[var(--accent-bg)] border-[var(--accent-border)] text-[var(--accent-color)]"
+                : "border-[var(--border-app)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+            }`}
+            title="Configure AI model & API key"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+              <line x1="12" y1="22.08" x2="12" y2="12" />
+            </svg>
+            <span className="text-[11px]">Model</span>
+          </button>
+
+          {/* Customize Button */}
+          <button
+            type="button"
+            onClick={onOpenCustomize}
+            className="px-2 sm:px-2.5 py-1 text-xs font-medium rounded border border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors flex items-center gap-1.5 font-mono"
+            title="Customize workspace (Theme, Accent, Typography, Layout)"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-[var(--accent-color)]"
+            >
+              <line x1="4" y1="21" x2="4" y2="14" />
+              <line x1="4" y1="10" x2="4" y2="3" />
+              <line x1="12" y1="21" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12" y2="3" />
+              <line x1="20" y1="21" x2="20" y2="16" />
+              <line x1="20" y1="12" x2="20" y2="3" />
+              <line x1="1" y1="14" x2="7" y2="14" />
+              <line x1="9" y1="8" x2="15" y2="8" />
+              <line x1="17" y1="16" x2="23" y2="16" />
+            </svg>
+            <span className="hidden sm:inline">Customize</span>
+          </button>
 
           {/* API Docs Link */}
           <Link
             href="/docs"
-            className="shrink-0 px-2.5 py-1 text-xs font-medium rounded border border-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-900 transition-colors"
+            className="px-2 sm:px-2.5 py-1 text-xs font-medium rounded border border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors font-mono"
           >
             Docs
           </Link>
         </div>
       </div>
 
+      {/* ── Mobile Config Drawer / Dropdown (< 768px) ────────── */}
+      {mobileConfigOpen && (
+        <div className="md:hidden mt-2.5 pt-2.5 border-t border-[var(--border-muted)] flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={useDemoKey}
+                onChange={(e) => setUseDemoKey(e.target.checked)}
+                className="accent-[var(--accent-color)] w-3.5 h-3.5"
+              />
+              Demo Key
+            </label>
+
+            <button
+              onClick={onLoadModels}
+              disabled={modelsLoading}
+              className="px-2.5 py-1 text-xs font-medium rounded border border-[var(--border-app)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-colors disabled:opacity-50"
+            >
+              {modelsLoading ? "Loading…" : "Load Models"}
+            </button>
+          </div>
+
+          {/* BYOK Input on Mobile */}
+          {!useDemoKey && (
+            <div className="flex items-center gap-1 bg-[var(--bg-surface)] border border-[var(--border-app)] rounded px-2 py-1 w-full">
+              <input
+                type={showKey ? "text" : "password"}
+                placeholder="Paste API key"
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+                className="bg-transparent text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none flex-1 min-w-0"
+              />
+              <button
+                type="button"
+                onClick={() => setShowKey(!showKey)}
+                className="p-1 text-[var(--text-secondary)]"
+              >
+                {showKey ? "Hide" : "Show"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowBaseUrl(!showBaseUrl)}
+                className={`p-1 text-xs ${showBaseUrl ? "text-[var(--accent-color)]" : "text-[var(--text-secondary)]"}`}
+              >
+                ⚙
+              </button>
+            </div>
+          )}
+
+          {/* Model Selector on Mobile */}
+          {models.length > 0 && (
+            <select
+              value={selectedModel}
+              onChange={(e) => setSelectedModel(e.target.value)}
+              className="bg-[var(--bg-surface)] border border-[var(--border-app)] text-[var(--text-primary)] rounded px-2 py-1.5 text-xs font-mono w-full focus:outline-none focus:border-[var(--accent-color)]"
+            >
+              {models.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.displayName || m.id}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {modelsError && (
+            <div className="text-xs text-red-400 bg-red-950/40 border border-red-900/60 p-1.5 rounded">
+              {modelsError}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* ── Collapsible Custom Base URL Input ─────────────── */}
       {!useDemoKey && showBaseUrl && (
-        <div className="mt-2.5 pt-2 border-t border-zinc-800/80 flex items-center gap-2">
-          <span className="text-[11px] text-zinc-400 font-mono shrink-0">
-            Custom Base URL:
+        <div className="mt-2.5 pt-2 border-t border-[var(--border-muted)] flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          <span className="text-[11px] text-[var(--text-secondary)] font-mono shrink-0">
+            Base URL:
           </span>
           <input
             type="url"
             placeholder="e.g. http://localhost:11434/v1 or https://openrouter.ai/api/v1"
             value={baseUrl}
             onChange={(e) => setBaseUrl(e.target.value)}
-            className="bg-zinc-900 border border-zinc-800 text-zinc-200 rounded px-2 py-0.5 text-xs font-mono flex-1 focus:outline-none focus:border-zinc-600"
+            className="bg-[var(--bg-surface)] border border-[var(--border-app)] text-[var(--text-primary)] rounded px-2 py-0.5 text-xs font-mono flex-1 focus:outline-none focus:border-[var(--accent-color)] min-w-[200px]"
           />
           {baseUrl && (
             <button
               onClick={() => setBaseUrl("")}
-              className="text-[10px] text-zinc-500 hover:text-zinc-300 px-1"
+              className="text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] px-1"
             >
               Reset
             </button>
