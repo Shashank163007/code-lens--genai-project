@@ -1,70 +1,74 @@
 # CodeLens
 
-CodeLens is an AI-powered code explanation workspace and API. Paste a code snippet, choose the language, explanation depth, and a Gemini model, then receive a structured explanation with line-by-line guidance, complexity analysis, key concepts, and improvement suggestions.
+CodeLens is a modern AI-powered workspace for understanding, reviewing, and improving source code. Paste a snippet, select the language and explanation depth, and receive structured analysis with line-by-line guidance, complexity details, key concepts, and actionable improvements.
 
-## Highlights
+## Live application
 
-- Web interface for exploring code explanations
-- Structured explanations powered by Google Gemini
+**[Open CodeLens](https://code-lens-genai-project.vercel.app/)**
+
+## Features
+
+- Structured code explanations powered by Google Gemini
 - Beginner, Intermediate, and Deep Dive explanation levels
-- Versioned API for programmatic access
-- Bring-your-own Gemini API key support
+- Automatic model discovery for supported providers
+- Secure Demo Mode with a locked `gemini-3.1-flash-lite` model
+- Bring Your Own Key (BYOK) and custom OpenAI-compatible base URL support
+- Versioned API for programmatic integrations
 - Optional signed webhooks for completed explanations
+- Responsive workspace with customizable themes, layouts, and editor preferences
 
-## Tech stack
+## Technology
 
-- [Next.js](https://nextjs.org/) App Router
+- Next.js App Router
 - React 19 and TypeScript
 - Tailwind CSS 4
-- Google Gemini via [`@google/genai`](https://www.npmjs.com/package/@google/genai)
-
-## Requirements
-
-- Node.js 20 or newer
-- npm
-- A Google Gemini API key
+- Google Gemini through [`@google/genai`](https://www.npmjs.com/package/@google/genai)
 
 ## Getting started
 
-1. Install dependencies:
+### Prerequisites
 
-   ```bash
-   npm install
-   ```
+- Node.js 20 or newer
+- npm
+- A Google Gemini API key for local development or production BYOK usage
 
-2. Create a local environment file:
+### Installation
 
-   ```powershell
-   Copy-Item .env.example .env.local
-   ```
+```bash
+npm install
+```
 
-   Then update `.env.local`:
+Create a local environment file from the example:
 
-   ```env
-   GEMINI_API_KEY=your-gemini-api-key
-   CLIENT_API_KEYS=dev-key-123
-   WEBHOOK_SECRET=replace-with-a-long-random-secret
-   ```
+```powershell
+Copy-Item .env.example .env.local
+```
 
-3. Start the development server:
+Configure `.env.local`:
 
-   ```bash
-   npm run dev
-   ```
+```env
+GEMINI_API_KEY=your-gemini-api-key
+CLIENT_API_KEYS=dev-key-123
+WEBHOOK_SECRET=replace-with-a-long-random-secret
+```
 
-4. Open [http://localhost:3000](http://localhost:3000).
+Start the development server:
 
-Complete API documentation is available at [http://localhost:3000/docs](http://localhost:3000/docs).
+```bash
+npm run dev
+```
+
+Then open [http://localhost:3000](http://localhost:3000). Interactive API documentation is available at [http://localhost:3000/docs](http://localhost:3000/docs).
 
 ## Environment variables
 
 | Variable | Required | Description |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Yes, unless every request supplies a key | Server-side fallback Gemini API key |
-| `CLIENT_API_KEYS` | Yes for `/api/v1/*` access | Comma-separated keys accepted through `x-api-key` |
+| `CLIENT_API_KEYS` | Required for `/api/v1/*` access | Comma-separated keys accepted through `x-api-key` |
 | `WEBHOOK_SECRET` | Recommended for webhooks | Secret used to sign outbound webhook payloads |
 
-Never commit `.env.local` or real API keys. `.env.example` is safe to commit.
+Never commit `.env.local`, production credentials, or real API keys. `.env.example` is safe to commit.
 
 ## API overview
 
@@ -91,29 +95,29 @@ curl -X POST http://localhost:3000/api/v1/explain \
   }'
 ```
 
-Request fields include `code`, `language`, `level`, and optional `model`, `apiKey`, and `webhookUrl`. A Gemini key supplied through `x-gemini-api-key` takes precedence over the body and server-side fallback key.
-
-### `POST /api/v1/webhooks/test`
-
-Sends a test event to a supplied `webhookUrl` so delivery can be verified.
+The request accepts `code`, `language`, and `level`, plus optional `model`, `apiKey`, `baseUrl`, and `webhookUrl` fields.
 
 ### `POST /api/models`
 
-Lists available Gemini content-generation models. This endpoint does not require the CodeLens client API key and accepts an optional `apiKey` in the request body.
+Lists available models for the configured provider. Demo Mode returns the fixed `gemini-3.1-flash-lite` model without requiring a client-provided key.
 
-For complete request and response examples, see the in-app [API documentation](http://localhost:3000/docs).
+### `POST /api/v1/webhooks/test`
+
+Sends a test event to a supplied webhook URL so delivery can be verified.
+
+See the in-app [API documentation](http://localhost:3000/docs) for complete request and response examples.
 
 ## Webhooks
 
 When `webhookUrl` is included in an explanation request, CodeLens sends a `POST` request after the explanation is generated. Payloads include the `code.explained` event, timestamp, completion status, and explanation data. Requests are signed with HMAC-SHA256 in the `x-codelens-signature` header using `WEBHOOK_SECRET`.
 
-## Available scripts
+## Development commands
 
 ```bash
 npm run dev      # Start the development server
+npm run lint     # Run ESLint
 npm run build    # Create a production build
 npm start        # Serve the production build
-npm run lint     # Run ESLint
 ```
 
 ## Project structure
@@ -122,13 +126,13 @@ npm run lint     # Run ESLint
 src/
 ├── app/          # Pages, API routes, and global styles
 ├── components/   # Reusable interface components
-└── lib/          # Gemini integration, auth, webhooks, and types
+└── lib/          # Provider integrations, authentication, webhooks, and types
 public/           # Static assets
 ```
 
 ## Deployment
 
-CodeLens can be deployed to any platform that supports Next.js. For Vercel, import the repository, configure the environment variables above, and deploy. Use production `CLIENT_API_KEYS` and `WEBHOOK_SECRET` values before exposing the API publicly.
+CodeLens can be deployed to any platform that supports Next.js. For Vercel, import the repository, configure the environment variables, and deploy. Use production values for `CLIENT_API_KEYS` and `WEBHOOK_SECRET` before exposing the API publicly.
 
 ## License
 
