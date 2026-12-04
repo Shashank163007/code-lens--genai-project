@@ -201,6 +201,7 @@ export default function Header({
           <button
             onClick={onLoadModels}
             disabled={modelsLoading}
+            title="Refresh models"
             className="shrink-0 px-2.5 py-1 text-xs font-medium rounded border border-[var(--border-app)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-colors disabled:opacity-50"
           >
             {modelsLoading ? (
@@ -209,7 +210,20 @@ export default function Header({
                 Loading…
               </span>
             ) : (
-              "Load Models"
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 5v4h4" />
+                <path d="M4 13a8.1 8.1 0 0 0 15.5 2M20 19v-4h-4" />
+              </svg>
             )}
           </button>
 
@@ -218,6 +232,8 @@ export default function Header({
             <select
               value={selectedModel}
               onChange={(e) => setSelectedModel(e.target.value)}
+              disabled={useDemoKey}
+              title={useDemoKey ? "Demo model is locked" : "Select model"}
               className="bg-[var(--bg-surface)] border border-[var(--border-app)] text-[var(--text-primary)] rounded px-2 py-1 text-xs font-mono max-w-[190px] lg:max-w-[220px] focus:outline-none focus:border-[var(--accent-color)] truncate"
             >
               {models.map((m) => (
@@ -367,6 +383,8 @@ export default function Header({
             <select
               value={selectedModel}
               onChange={(e) => setSelectedModel(e.target.value)}
+              disabled={useDemoKey}
+              title={useDemoKey ? "Demo model is locked" : "Select model"}
               className="bg-[var(--bg-surface)] border border-[var(--border-app)] text-[var(--text-primary)] rounded px-2 py-1.5 text-xs font-mono w-full focus:outline-none focus:border-[var(--accent-color)]"
             >
               {models.map((m) => (

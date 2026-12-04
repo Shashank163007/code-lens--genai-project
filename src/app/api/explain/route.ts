@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
       code: body.code ?? "",
       language: body.language ?? "Auto-detect",
       level: body.level ?? "Intermediate",
-      model: body.model,
+      model: isDemo ? "gemini-3.1-flash-lite" : body.model,
       apiKey: resolvedApiKey,
       baseUrl: isDemo ? undefined : body.baseUrl,
     };

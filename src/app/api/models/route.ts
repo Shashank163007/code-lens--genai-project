@@ -10,8 +10,19 @@ export async function POST(request: NextRequest) {
       useDemoKey?: boolean;
     };
 
-    // When useDemoKey is true, do not pass any client-side key
-    const resolvedKey = useDemoKey ? undefined : (apiKey || "").trim();
+    if (useDemoKey) {
+      return NextResponse.json({
+        provider: "Gemini",
+        models: [
+          {
+            id: "gemini-3.1-flash-lite",
+            displayName: "Gemini 3.1 Flash-Lite (Demo)",
+          },
+        ],
+      });
+    }
+
+    const resolvedKey = (apiKey || "").trim();
 
     const { provider, models } = await listModelsUnified(
       resolvedKey || undefined,

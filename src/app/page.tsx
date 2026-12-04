@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import type {
   CodeExplanation,
   ModelInfo,
@@ -31,10 +31,16 @@ export default function HomePage() {
   const [apiKey, setApiKey] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
   const [useDemoKey, setUseDemoKey] = useState(true);
-  const [models, setModels] = useState<ModelInfo[]>([]);
-  const [selectedModel, setSelectedModel] = useState("");
+  const [models, setModels] = useState<ModelInfo[]>([
+    {
+      id: "gemini-3.1-flash-lite",
+      displayName: "Gemini 3.1 Flash-Lite (Demo)",
+    },
+  ]);
+  const [selectedModel, setSelectedModel] = useState("gemini-3.1-flash-lite");
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsError, setModelsError] = useState("");
+  const modelsAbortRef = useRef<AbortController | null>(null);
 
   // ─── UI Customization Preferences State ─────────────────────────────
   const [uiPrefs, setUiPrefs] = useState<UIPrefs>(DEFAULT_UI_PREFS);
@@ -111,6 +117,18 @@ export default function HomePage() {
 
   const handleUseDemoKeyChange = (use: boolean) => {
     setUseDemoKey(use);
+    if (use) {
+      setSelectedModel("gemini-3.1-flash-lite");
+      setModels([
+        {
+          id: "gemini-3.1-flash-lite",
+          displayName: "Gemini 3.1 Flash-Lite (Demo)",
+        },
+      ]);
+    } else {
+      setModels([]);
+      setSelectedModel("");
+    }
     try {
       sessionStorage.setItem("codelens_use_demo", String(use));
     } catch {}
@@ -149,12 +167,16 @@ export default function HomePage() {
 
   // ─── Load Models ────────────────────────────────────────────────────
   const loadModels = useCallback(async () => {
+    modelsAbortRef.current?.abort();
+    const controller = new AbortController();
+    modelsAbortRef.current = controller;
     setModelsLoading(true);
     setModelsError("");
     try {
       const res = await fetch("/api/models", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           useDemoKey,
           apiKey: useDemoKey ? undefined : apiKey || undefined,
@@ -168,19 +190,48 @@ export default function HomePage() {
       setModels(fetchedModels);
 
       if (fetchedModels.length > 0) {
-        const exists = fetchedModels.some((m) => m.id === selectedModel);
-        if (!exists) {
-          setSelectedModel(fetchedModels[0].id);
-        }
+        setSelectedModel((current) =>
+          fetchedModels.some((m) => m.id === current)
+            ? current
+            : fetchedModels[0].id
+        );
       }
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setModelsError(
         err instanceof Error ? err.message : "Failed to load models"
       );
     } finally {
       setModelsLoading(false);
     }
-  }, [apiKey, baseUrl, useDemoKey, selectedModel]);
+  }, [apiKey, baseUrl, useDemoKey]);
+
+  useEffect(() => {
+    if (useDemoKey) {
+      const timer = window.setTimeout(() => void loadModels(), 0);
+      return () => {
+        window.clearTimeout(timer);
+        modelsAbortRef.current?.abort();
+      };
+    }
+
+    if (!apiKey.trim() && !baseUrl.trim()) {
+      const timer = window.setTimeout(() => {
+        setModels([]);
+        setSelectedModel("");
+      }, 0);
+      return () => {
+        window.clearTimeout(timer);
+        modelsAbortRef.current?.abort();
+      };
+    }
+
+    const timer = window.setTimeout(() => void loadModels(), 500);
+    return () => {
+      window.clearTimeout(timer);
+      modelsAbortRef.current?.abort();
+    };
+  }, [apiKey, baseUrl, useDemoKey, loadModels]);
 
   // ─── Explain Code (Dedicated Internal Route with Zero DevTools Leakage) ──
   const handleExplain = useCallback(async () => {
